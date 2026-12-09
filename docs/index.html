@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Monetary Tightening or Generative AI? Isolating Post-2022 U.S. Labor Shocks via Conditional Forecasting</title>
+  <meta name="description" content="METU STAT 563 Track A empirical study by Eda Kal Arıca & Esra Şekerci comparing Bayesian VARs, deep learning (TFT/LSTM), and zero-shot foundation models on FRED-MD macro-financial series." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div class="top-rule"></div>
+
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <a class="nav-brand" href="#top">Monetary Tightening or Generative AI?</a>
+      <ul class="nav-links">
+        <li><a href="#motivation">Motivation</a></li>
+        <li><a href="#data">Data &amp; System</a></li>
+        <li><a href="#exploration">Exploration</a></li>
+        <li><a href="#methodology">Methodology</a></li>
+        <li><a href="#findings">Counterfactuals</a></li>
+        <li><a href="#bvar">Bayesian VAR</a></li>
+        <li><a href="#falsification">Falsification</a></li>
+        <li><a href="#rolling-eval">Rolling Eval</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle section menu">
+        <span>Contents</span>
+        <span aria-hidden="true">☰</span>
+      </button>
+    </div>
+    <nav class="mobile-drawer" id="mobile-drawer" aria-label="Mobile section navigation">
+      <ul class="mobile-drawer-list">
+        <li><a href="#motivation">1. Research Question &amp; Motivation</a></li>
+        <li><a href="#data">2. Data &amp; Macro-Financial System</a></li>
+        <li><a href="#exploration">3. Empirical Exploration &amp; Dynamics</a></li>
+        <li><a href="#methodology">4. Econometric Methodology &amp; Pre-Testing</a></li>
+        <li><a href="#findings">5. Part A: Counterfactual Findings</a></li>
+        <li><a href="#bvar">6. Bayesian VAR &amp; COVID-19 Scaling</a></li>
+        <li><a href="#falsification">7. Attribution Falsification Battery</a></li>
+        <li><a href="#rolling-eval">8. Part B: Rolling-Origin Evaluation (h = 1–12)</a></li>
+        <li><a href="#references">9. References &amp; BibTeX</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="masthead" id="top">
+    <div class="masthead-inner">
+      <p class="affiliation-line">Middle East Technical University · Department of Statistics · STAT 563 (Track A)</p>
+      <h1 class="paper-title">Monetary Tightening or Generative AI? Isolating Post-2022 U.S. Labor Shocks via Conditional Forecasting</h1>
+      <p class="paper-subtitle">
+        A multivariate conditional forecasting comparison of Classical Bayesian VARs, Deep Learning (TFT/LSTM), and Zero-Shot Foundation Models on U.S. macro-financial series.
+      </p>
+
+      <div class="meta-ledger">
+        <div>
+          <span class="meta-label">Authors</span>
+          <span class="meta-value">Eda Kal Arıca &amp; Esra Şekerci</span>
+        </div>
+        <div>
+          <span class="meta-label">Data Source</span>
+          <span class="meta-value">
+            <a href="https://www.stlouisfed.org/research/economists/mccracken/fred-databases" target="_blank" rel="noopener">FRED-MD</a> (k = 7, Monthly)
+          </span>
+        </div>
+        <div>
+          <span class="meta-label">Status</span>
+          <span class="meta-value">
+            Working Paper · <a href="#cite">BibTeX</a>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-layout">
+    <aside class="toc-sidebar" aria-label="Contents">
+                  <div class="toc-heading">Contents</div>
+      <ul class="toc-list" id="toc-list">
+        <li><a href="#motivation">1. Research Question &amp; Motivation</a></li>
+        <li><a href="#data">2. Data &amp; Macro-Financial System</a></li>
+        <li><a href="#exploration">3. Empirical Exploration &amp; Dynamics</a></li>
+        <li>
+          <a href="#methodology">4. Econometric Methodology &amp; Pre-Testing</a>
+          <ul class="toc-sublist" style="padding-left:14px; font-size:0.83rem; list-style:none; margin:4px 0;">
+            <li><a href="#unit-root-battery" style="color:var(--text-muted);">4.1 Unit-Root Battery</a></li>
+            <li><a href="#johansen-cointegration" style="color:var(--text-muted);">4.2 Johansen Cointegration</a></li>
+            <li><a href="#residual-invariance" style="color:var(--text-muted);">4.3 Residual &amp; Causal Invariance</a></li>
+            <li><a href="#model-specifications" style="color:var(--text-muted);">4.4 Candidate Specifications</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#findings">5. Empirical Findings &amp; Interpretation</a>
+          <ul class="toc-sublist" style="padding-left:14px; font-size:0.83rem; list-style:none; margin:4px 0;">
+            <li><a href="#hac-break-tests" style="color:var(--text-muted);">5.1 Newey–West HAC Tests</a></li>
+            <li><a href="#counterfactual-trajectories" style="color:var(--text-muted);">5.2 Counterfactual Paths</a></li>
+            <li><a href="#structural-irfs" style="color:var(--text-muted);">5.3 Structural IRFs &amp; Robustness</a></li>
+            <li><a href="#dmp-theory" style="color:var(--text-muted);">5.4 Search &amp; Matching (DMP)</a></li>
+            <li><a href="#transmission-lags" style="color:var(--text-muted);">5.5 Transmission Lag Accounting</a></li>
+            <li><a href="#statistical-rigor" style="color:var(--text-muted);">5.6 Statistical Rigor</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#bvar">6. Bayesian VAR &amp; COVID-19 Volatility Scaling</a>
+          <ul class="toc-sublist" style="padding-left:14px; font-size:0.83rem; list-style:none; margin:4px 0;">
+            <li><a href="#bvar-prior" style="color:var(--text-muted);">6.1 Minnesota Prior &amp; COVID Scaling</a></li>
+            <li><a href="#bvar-bands" style="color:var(--text-muted);">6.2 Posterior Credible Bands</a></li>
+            <li><a href="#bvar-comparison" style="color:var(--text-muted);">6.3 Model Comparison Ledger</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#falsification">7. Attribution Falsification Battery</a>
+          <ul class="toc-sublist" style="padding-left:14px; font-size:0.83rem; list-style:none; margin:4px 0;">
+            <li><a href="#pseudo-breaks" style="color:var(--text-muted);">7.1 Pre-2022 Pseudo-Break Placebos</a></li>
+            <li><a href="#sectoral-placebos" style="color:var(--text-muted);">7.2 Low-AI Sectoral Placebos</a></li>
+          </ul>
+        </li>
+        <li><a href="#rolling-eval">8. Rolling-Origin Evaluation (h = 1–12)</a></li>
+        <li><a href="#references">9. References &amp; BibTeX</a></li>
+      </ul>
+    </aside>
+
+    <main class="article-content">
+
+      <!-- 1. RESEARCH QUESTION & MOTIVATION -->
+      <section class="article-section" id="motivation">
+        <h2>1. Research Question &amp; Motivation</h2>
+
+        <div class="rq-block">
+          <div class="rq-label">Research Question</div>
+          <p class="rq-text">
+            “Does the systematic forecast error in U.S. employment (<code>PAYEMS</code>) and job openings (<code>HWI</code>) post-2022 reveal a structural break attributable to the generative AI shock, and how do classical Bayesian VARs compare to modern deep learning and zero-shot foundation models in isolating this effect?”
+          </p>
+        </div>
+
+        <p>
+          The public release of generative AI in late 2022 coincided directly with the Federal Reserve’s monetary tightening cycle, creating an acute identification challenge in separating technological labor displacement from policy-induced economic cooling. Because simple intervention dummies fail to disentangle simultaneous macroeconomic shocks, a multivariate conditional forecasting framework is required to hold monetary policy and financial conditions fixed along their realized post-2022 paths (Waggoner &amp; Zha, 1999; Bańbura, Giannone, &amp; Lenza, 2015; Crump et al., 2021; Caldara et al., 2023).
+        </p>
+
+        <p>
+          Recent empirical evidence shows that post-pandemic monetary transmission exhibits pronounced nonlinearities and structural shifts across labor and price dynamics (Eksi &amp; Tas, 2022; Debortoli et al., 2023; Korobilis, 2025), while jointly tracking job openings and aggregate employment distinguishes structural matching shocks from aggregate demand contractions (Pater, 2017). To separate structural counterfactual inference from formal forecast-accuracy ranking, the study is structured into two complementary parts: <strong>Part A</strong> executes the post-2022 single-origin conditional counterfactual alongside pre-2022 and low-AI sectoral falsification tests, while <strong>Part B</strong> conducts an expanding-window rolling-origin multi-horizon evaluation (\(h = 1\text{–}12\)) scored by MASE, CRPS, and Diebold–Mariano tests across classical econometric models (VAR, VECM, and Lenza–Primiceri BVAR; Primiceri, 2005; Sznajderska &amp; Haug, 2023) and planned deep-learning and covariate-capable foundation benchmarks (Lim et al., 2021; Ansari et al., 2024, 2025; Das et al., 2024).
+        </p>
+      </section>
+
+      <!-- 2. DATA & SYSTEM -->
+      <section class="article-section" id="data">
+        <h2>2. Data &amp; Macro-Financial System</h2>
+
+        <p>
+          We analyze \(k = 7\) monthly series from the Federal Reserve Bank of St. Louis <strong>FRED-MD</strong> database (McCracken &amp; Ng, 2016), implemented in Python and R. Under standard monetary transmission, tightening in the federal funds rate (<code>FEDFUNDS</code>) and broad liquidity (<code>M2SL</code>) interacts with headline consumer price inflation (<code>CPIAUCSL</code>) and corporate credit spreads (<code>BAA10YM</code>), depressing industrial output (<code>INDPRO</code>) with a lag; firms adjust first by curbing job openings (<code>HWI</code>, reporting BLS JOLTS Total Nonfarm Job Openings, <code>JTSJOL</code>) before adjusting total nonfarm payrolls (<code>PAYEMS</code>). Modeling all seven series jointly separates endogenous monetary and inflation-driven cooling from post-2022 structural labor residuals.
+        </p>
+
+        <div class="figure-block">
+          <div class="figure-heading">Figure 1. Structural Transmission &amp; Conditioning Design (k = 7)</div>
+          <div class="mobile-swipe-hint">Swipe diagram horizontally →</div>
+          <div class="schematic-scroll">
+          <svg class="schematic-svg" viewBox="0 0 880 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Macro-financial transmission from monetary policy and inflation to labor markets">
+            <defs>
+              <marker id="arrow-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#102A43"/>
+              </marker>
+              <marker id="arrow-crimson" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#B5121B"/>
+              </marker>
+            </defs>
+
+            <rect x="12" y="18" width="388" height="248" rx="8" fill="#F0F4F8" stroke="#CBD5E1" stroke-width="1.2"/>
+            <text x="28" y="42" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#102A43" letter-spacing="0.05em">CONDITIONING BLOCK (FIXED POST-2022)</text>
+
+            <rect x="28" y="64" width="160" height="76" rx="6" fill="#FFFFFF" stroke="#102A43" stroke-width="1.4"/>
+            <text x="42" y="88" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#B5121B">FEDFUNDS</text>
+            <text x="42" y="107" font-family="Source Sans 3, sans-serif" font-size="12" fill="#434E5E">Effective Fed Funds Rate</text>
+            <text x="42" y="124" font-family="Source Sans 3, sans-serif" font-size="11" fill="#6B7787">Monetary policy (% p.a.)</text>
+
+            <rect x="28" y="162" width="160" height="76" rx="6" fill="#FFFFFF" stroke="#102A43" stroke-width="1.4"/>
+            <text x="42" y="186" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#6D28D9">M2SL</text>
+            <text x="42" y="205" font-family="Source Sans 3, sans-serif" font-size="12" fill="#434E5E">M2 Money Stock</text>
+            <text x="42" y="222" font-family="Source Sans 3, sans-serif" font-size="11" fill="#6B7787">Broad liquidity ($B)</text>
+
+            <rect x="224" y="64" width="160" height="76" rx="6" fill="#FFFFFF" stroke="#102A43" stroke-width="1.4"/>
+            <text x="238" y="88" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#7C2D12">BAA10YM</text>
+            <text x="238" y="107" font-family="Source Sans 3, sans-serif" font-size="12" fill="#434E5E">Baa − 10Y Spread</text>
+            <text x="238" y="124" font-family="Source Sans 3, sans-serif" font-size="11" fill="#6B7787">Credit risk (% p.a.)</text>
+
+            <rect x="224" y="162" width="160" height="76" rx="6" fill="#FFFFFF" stroke="#102A43" stroke-width="1.4"/>
+            <text x="238" y="186" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0F766E">CPIAUCSL</text>
+            <text x="238" y="205" font-family="Source Sans 3, sans-serif" font-size="12" fill="#434E5E">Headline CPI Inflation</text>
+            <text x="238" y="222" font-family="Source Sans 3, sans-serif" font-size="11" fill="#6B7787">Price level (1982–84=100)</text>
+
+            <path d="M 188 102 L 220 102" stroke="#102A43" stroke-width="1.4" fill="none" marker-end="url(#arrow-navy)"/>
+            <path d="M 188 200 L 220 200" stroke="#102A43" stroke-width="1.4" fill="none" marker-end="url(#arrow-navy)"/>
+
+            <rect x="434" y="112" width="146" height="78" rx="6" fill="#FFFFFF" stroke="#434E5E" stroke-width="1.4"/>
+            <text x="448" y="137" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1D4E89">INDPRO</text>
+            <text x="448" y="156" font-family="Source Sans 3, sans-serif" font-size="12" fill="#434E5E">Industrial Output</text>
+            <text x="448" y="173" font-family="Source Sans 3, sans-serif" font-size="11" fill="#6B7787">Real activity (2017 = 100)</text>
+
+            <path d="M 384 102 L 430 140" stroke="#102A43" stroke-width="1.5" fill="none" marker-end="url(#arrow-navy)"/>
+            <path d="M 384 200 L 430 162" stroke="#102A43" stroke-width="1.5" fill="none" marker-end="url(#arrow-navy)"/>
+            <text x="394" y="154" font-family="Source Sans 3, sans-serif" font-size="10.5" font-weight="600" fill="#434E5E">lag</text>
+
+            <rect x="614" y="76" width="252" height="190" rx="8" fill="#FDF2F2" stroke="#F5C6CB" stroke-width="1.2"/>
+            <text x="628" y="99" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#B5121B" letter-spacing="0.05em">LABOR TARGETS (FORECAST ERRORS)</text>
+
+            <rect x="630" y="114" width="220" height="58" rx="6" fill="#FFFFFF" stroke="#15803D" stroke-width="1.5"/>
+            <text x="644" y="136" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#15803D">HWI (JOLTS Openings)</text>
+            <text x="644" y="156" font-family="Source Sans 3, sans-serif" font-size="11.5" fill="#434E5E">Leading margin · BLS JTSJOL (k)</text>
+
+            <rect x="630" y="194" width="220" height="58" rx="6" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+            <text x="644" y="216" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#D97706">PAYEMS (Payrolls)</text>
+            <text x="644" y="236" font-family="Source Sans 3, sans-serif" font-size="11.5" fill="#434E5E">Lagging margin · Aggregate employment</text>
+
+            <path d="M 580 144 L 626 144" stroke="#102A43" stroke-width="1.6" fill="none" marker-end="url(#arrow-navy)"/>
+            <path d="M 580 162 L 626 216" stroke="#102A43" stroke-width="1.3" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow-navy)"/>
+            <path d="M 740 172 L 740 190" stroke="#102A43" stroke-width="1.5" fill="none" marker-end="url(#arrow-navy)"/>
+
+            <rect x="614" y="12" width="252" height="44" rx="6" fill="#B5121B"/>
+            <text x="740" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#FFFFFF">POST-2022 RESIDUAL SHOCK (NOV 2022+)</text>
+            <text x="740" y="47" text-anchor="middle" font-family="Source Sans 3, sans-serif" font-size="11" fill="#FEE2E2">Gen-AI &amp; omitted factors · Audited in Sec. 7</text>
+
+            <path d="M 740 56 L 740 110" stroke="#B5121B" stroke-width="1.8" stroke-dasharray="5 3" fill="none" marker-end="url(#arrow-crimson)"/>
+          </svg>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-title">Table 1. Series Specification and Sample Summary Statistics (Jan 2010 – Sep 2026)</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Mnemonic</th>
+                <th>Series Description &amp; Units</th>
+                <th>Role</th>
+                <th>Transform (<code>tcode</code>)</th>
+                <th class="num">Mean</th>
+                <th class="num">SD</th>
+                <th class="num">Pre-AI Mean</th>
+                <th class="num">Post-AI Mean</th>
+              </tr>
+            </thead>
+            <tbody id="series-table-body"></tbody>
+          </table>
+          <p class="table-footnote">
+            <em>Notes:</em> Sample spans January 2010 – September 2026 (\(T = 201\); training window Jan 2010 – Oct 2022, \(T_{\text{train}} = 154\); evaluation window Nov 2022 – Aug 2026, \(H = 46\) complete months for <code>HWI</code> due to one trailing release lag at <code>2026-09-01</code>). <code>BAA10YM</code> is computed as <code>BAA − GS10</code>; <code>HWI</code> corresponds to BLS JOLTS Total Nonfarm Job Openings (<code>JTSJOL</code>, thousands). A single interior missing observation in <code>CPIAUCSL</code> (<code>2025-10-01</code>, inside the out-of-sample window) is interpolated via log-linear midpoint (\(324.65\) from \(324.25\) and \(325.06\)); zero missing values occur during pre-AI estimation. Transformation codes follow McCracken &amp; Ng (2016).
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. EMPIRICAL EXPLORATION -->
+      <section class="article-section" id="exploration">
+        <h2>3. Empirical Exploration &amp; Descriptive Dynamics</h2>
+
+        <!-- Figure 2 -->
+        <div class="figure-block">
+          <div class="figure-heading">Figure 2. Multivariate Co-Movement and Post-2022 Divergence</div>
+          <div class="control-bar">
+            <div class="segmented-control" id="fig1-scale-controls" role="group" aria-label="Scale">
+              <button class="seg-btn active" data-scale="zscore">Standardized (Z-Score)</button>
+              <button class="seg-btn" data-scale="indexed">Indexed (Oct 2022 = 100)</button>
+            </div>
+            <div class="segmented-control" id="fig1-range-controls" role="group" aria-label="Window">
+              <button class="seg-btn active" data-range="full">2010–2026</button>
+              <button class="seg-btn" data-range="covid">2019–2022</button>
+              <button class="seg-btn" data-range="postai">2022–2026</button>
+            </div>
+            <div class="segmented-control" id="fig1-subset-controls" role="group" aria-label="Series">
+              <button class="seg-btn active" data-subset="all">All 7 Series</button>
+              <button class="seg-btn" data-subset="labor">Labor &amp; Policy</button>
+              <button class="seg-btn" data-subset="cond">Conditioning Block</button>
+            </div>
+          </div>
+          <div id="plot-comovement" class="plot-container tall"></div>
+          <div class="figure-caption">
+            Shaded regions mark the 2020 COVID-19 outlier (gray) and the Post-AI &amp; Tightening evaluation window starting November 2022 (amber). Between October 2022 and August 2026, <code>PAYEMS</code> rose by +3.3% (153.9M to 159.0M) whereas <code>HWI</code> declined by −32.2% (10,447 to 7,079).
+          </div>
+        </div>
+
+        <!-- Figure 3 -->
+        <div class="figure-block">
+          <div class="figure-heading">Figure 3. Raw Levels vs. FRED-MD Stationary Transformations</div>
+          <div class="series-pills" id="fig2-series-pills" role="group" aria-label="Select series"></div>
+          <div id="plot-series-detail" class="plot-container tall"></div>
+          <div class="figure-caption" id="fig2-caption"></div>
+        </div>
+
+        <!-- Figure 4 -->
+        <div class="figure-block">
+          <div class="figure-heading">Figure 4. Cross-Series Correlation Structure Across Regimes</div>
+          <div class="control-bar">
+            <div class="segmented-control" id="fig3-corr-controls" role="group" aria-label="Correlation regime">
+              <button class="seg-btn active" data-mode="preAITransformed">Pre-AI Transforms (2010–2022)</button>
+              <button class="seg-btn" data-mode="postAITransformed">Post-AI Transforms (2022–2026)</button>
+              <button class="seg-btn" data-mode="transformed">Full Transforms (2010–2026)</button>
+              <button class="seg-btn" data-mode="levels">Raw Levels (2010–2026)</button>
+            </div>
+          </div>
+          <div id="plot-correlation" class="plot-container"></div>
+          <div class="figure-caption" id="fig3-caption"></div>
+        </div>
+      </section>
+
+                  <!-- 4. METHODOLOGY & EMPIRICAL PRE-TESTING -->
+      <section class="article-section" id="methodology">
+        <h2>4. Econometric Methodology &amp; Empirical Pre-Testing</h2>
+
+        <p>
+          Following the rigorous frameworks of Enders (2015), Wei (2019), and Waggoner &amp; Zha (1999), the stationary macro-financial transmission system is defined on the FRED-MD transformed vector \(\mathbf{Y}_t \in \mathbb{R}^7\):
+        </p>
+
+        <div class="math-block">
+          $$\mathbf{Y}_t = \big[ \Delta\text{FEDFUNDS}_t,\, 100\,\Delta^2\log\text{M2SL}_t,\, \text{BAA10YM}_t,\, 100\,\Delta^2\log\text{CPIAUCSL}_t,\, 100\,\Delta\log\text{INDPRO}_t,\, \Delta\text{HWI}_t,\, 100\,\Delta\log\text{PAYEMS}_t \big]^\top$$
+          $$\mathbf{Y}_t = \mathbf{c} + \sum_{j=1}^{p} \mathbf{A}_j \mathbf{Y}_{t-j} + \mathbf{\Gamma}\,\mathbf{D}^{\text{COVID}}_t + \boldsymbol{\varepsilon}_t, \qquad \boldsymbol{\varepsilon}_t \sim \mathcal{N}(\mathbf{0}, s_t^2 \boldsymbol{\Sigma}), \qquad \boldsymbol{\Sigma} = \mathbf{P}\mathbf{P}^\top$$
+        </div>
+
+        <p>
+          <strong>Explicit COVID-19 Identification Strategy:</strong> Because the March–December 2020 pandemic shock represents the largest outlier in postwar U.S. labor history (inflating full-sample payroll variance by 16.8×), we adopt a transparent dual-treatment protocol: (i) in frequentist models (<code>COVID-VAR(2)</code> and <code>VECM(r = 3)</code>), we include ten monthly pulse dummies \(\mathbf{D}^{\text{COVID}}_t\) spanning <strong>2020:03–2020:12</strong> (set to zero out of sample); and (ii) in Bayesian models (<code>LP-BVAR(2)</code> and headline <code>LP-BVAR(3)</code>), we apply exact <strong>Lenza &amp; Primiceri (2022, <em>JAE</em>)</strong> heteroskedastic volatility scaling \(s_t\) estimated via marginal likelihood.
+        </p>
+
+        <p>
+          <strong>Exact Back-Transformation to Counterfactual Levels:</strong> All models estimated in first differences or log-differences map conditional forecasts \(\{\widehat{\Delta \text{HWI}}_{T+s}, \widehat{\Delta\log \text{PAYEMS}}_{T+s}\}_{s=1}^{H}\) back into interpretable economic levels anchored at the final pre-AI observation \(T = \text{2022M10}\) (\(\text{HWI}_T = 10{,}447\text{k}\), \(\text{PAYEMS}_T = 153{,}935\text{k}\)) via exact cumulative integration:
+        </p>
+
+        <div class="math-block">
+          $$\widehat{\text{HWI}}_{T+h} = \text{HWI}_{T} + \sum_{s=1}^{h} \widehat{\Delta\text{HWI}}_{T+s}, \qquad \widehat{\text{PAYEMS}}_{T+h} = \text{PAYEMS}_{T} \cdot \exp\!\left(\frac{1}{100}\sum_{s=1}^{h} \widehat{100\,\Delta\log\text{PAYEMS}}_{T+s}\right)$$
+        </div>
+
+        <p>
+          For cointegration-preserving levels models (<code>VECM(r = 3)</code> and <code>LP-BVAR(3)</code>), the state vector enters directly in levels/log-levels \(\mathbf{X}_t = [\text{FEDFUNDS}_t,\, 100\log\text{M2SL}_t,\, \text{BAA10YM}_t,\, 100\log\text{CPIAUCSL}_t,\, 100\log\text{INDPRO}_t,\, 100\log\text{HWI}_t,\, 100\log\text{PAYEMS}_t]^\top\), and level paths are recovered directly by exponentiating \(\widehat{\text{HWI}}_{T+h} = \exp(\widehat{X}_{6,T+h}/100)\) and \(\widehat{\text{PAYEMS}}_{T+h} = \exp(\widehat{X}_{7,T+h}/100)\) (with Jensen's inequality handled cleanly via exact draw-level exponentiation across all \(M = 500\) predictive draws). All Part A counterfactual models are estimated strictly on 2010M1–2022M10 (\(T_{\text{train}} = 154\)) and evaluated over 2022M11–2026M8 (\(H = 46\)).
+        </p>
+
+        <h3 id="unit-root-battery">4.1 Confirmatory Unit-Root and Stationarity Battery</h3>
+        <p>
+          Following Enders (2015, Ch. 4), Cryer &amp; Chan (2008), and Shumway &amp; Stoffer (2011), each series is evaluated across five complementary tests: Augmented Dickey–Fuller (ADF, BIC lag selection), Phillips–Perron (\(Z_\tau\)), Elliott–Rothenberg–Stock DF-GLS, Kwiatkowski–Phillips–Schmidt–Shin (KPSS, \(H_0: I(0)\)), and Zivot–Andrews (ZA) endogenous structural break tests.
+        </p>
+
+        <div class="table-wrap">
+          <div class="table-title">Table 2. Confirmatory Unit-Root and Stationarity Battery (Pre-AI Training Sample: 2010M1–2022M10)</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Variable &amp; Transformation</th>
+                <th>Deterministic</th>
+                <th class="num">ADF (\(t\))</th>
+                <th class="num">PP (\(Z_\tau\))</th>
+                <th class="num">DF-GLS (\(\tau\))</th>
+                <th class="num">KPSS (\(\eta_\mu/\eta_\tau\))</th>
+                <th class="num">ZA Min (\(t\))</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="8" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Panel A: Raw Series (Log-Levels / Percentage Points)</td></tr>
+              <tr>
+                <td><strong>FEDFUNDS (level)</strong></td>
+                <td>drift</td>
+                <td class="num">-0.603</td>
+                <td class="num">-0.492</td>
+                <td class="num">-1.266</td>
+                <td class="num">1.010***</td>
+                <td class="num">-2.634</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">I(1) Nonstationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>log(M2SL)</strong></td>
+                <td>trend</td>
+                <td class="num">-1.390</td>
+                <td class="num">-1.381</td>
+                <td class="num">-2.110</td>
+                <td class="num">0.445***</td>
+                <td class="num">-4.067</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">I(1) Nonstationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>BAA10YM (level)</strong></td>
+                <td>drift</td>
+                <td class="num">-2.479</td>
+                <td class="num">-2.356</td>
+                <td class="num">-2.336**</td>
+                <td class="num">1.362***</td>
+                <td class="num">-3.433</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">Nonstationary (Weak Evidence)</span></td>
+              </tr>
+              <tr>
+                <td><strong>log(CPIAUCSL)</strong></td>
+                <td>trend</td>
+                <td class="num">+1.387</td>
+                <td class="num">+2.283</td>
+                <td class="num">-1.109</td>
+                <td class="num">0.442***</td>
+                <td class="num">-4.152</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">I(1) Nonstationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>log(INDPRO)</strong></td>
+                <td>trend</td>
+                <td class="num">-3.058</td>
+                <td class="num">-3.102</td>
+                <td class="num">-1.526</td>
+                <td class="num">0.388***</td>
+                <td class="num">-4.821*</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">I(1) Nonstationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>HWI (level)</strong></td>
+                <td>trend</td>
+                <td class="num">-1.798</td>
+                <td class="num">-2.213</td>
+                <td class="num">-2.900*</td>
+                <td class="num">0.222***</td>
+                <td class="num">-4.499</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">I(1) Nonstationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>log(HWI)</strong></td>
+                <td>trend</td>
+                <td class="num">-2.375</td>
+                <td class="num">-2.995</td>
+                <td class="num">-3.030**</td>
+                <td class="num">0.145*</td>
+                <td class="num">-3.970</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">Weakly Stationary / Near-UR</span></td>
+              </tr>
+              <tr>
+                <td><strong>log(PAYEMS)</strong></td>
+                <td>trend</td>
+                <td class="num">-3.176*</td>
+                <td class="num">-3.036</td>
+                <td class="num">-2.175</td>
+                <td class="num">0.364***</td>
+                <td class="num">-34.951***</td>
+                <td><span style="font-size:0.8rem; color:#856404; background:#fff3cd; padding:2px 6px; border-radius:3px;">I(1) Nonstationary</span></td>
+              </tr>
+              <tr><td colspan="8" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Panel B: Stationary FRED-MD Transformations (\(\mathbf{Y}_t\))</td></tr>
+              <tr>
+                <td><strong>d(FEDFUNDS) [tc=2]</strong></td>
+                <td>drift</td>
+                <td class="num">-2.678*</td>
+                <td class="num">-5.387***</td>
+                <td class="num">-0.726</td>
+                <td class="num">0.209</td>
+                <td class="num">-4.012</td>
+                <td><span style="font-size:0.8rem; color:#004085; background:#cce5ff; padding:2px 6px; border-radius:3px;">Weakly Stationary / Near-UR</span></td>
+              </tr>
+              <tr>
+                <td><strong>dlog(M2SL) [I(1) chk]</strong></td>
+                <td>drift</td>
+                <td class="num">-6.341***</td>
+                <td class="num">-5.308***</td>
+                <td class="num">-1.794*</td>
+                <td class="num">0.191</td>
+                <td class="num">-4.400</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>d2log(M2SL) [tc=6]</strong></td>
+                <td>drift</td>
+                <td class="num">-9.943***</td>
+                <td class="num">-11.815***</td>
+                <td class="num">-3.076***</td>
+                <td class="num">0.044</td>
+                <td class="num">-9.547***</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>BAA10YM [tc=1]</strong></td>
+                <td>drift</td>
+                <td class="num">-2.479</td>
+                <td class="num">-2.356</td>
+                <td class="num">-2.336**</td>
+                <td class="num">1.362***</td>
+                <td class="num">-3.433</td>
+                <td><span style="font-size:0.8rem; color:#004085; background:#cce5ff; padding:2px 6px; border-radius:3px;">Nonstationary (Weak Evidence)</span></td>
+              </tr>
+              <tr>
+                <td><strong>dlog(CPIAUCSL) [I(1) chk]</strong></td>
+                <td>drift</td>
+                <td class="num">-4.367***</td>
+                <td class="num">-6.275***</td>
+                <td class="num">-1.948**</td>
+                <td class="num">0.852***</td>
+                <td class="num">-5.434***</td>
+                <td><span style="font-size:0.8rem; color:#004085; background:#cce5ff; padding:2px 6px; border-radius:3px;">Borderline / Break-Affected</span></td>
+              </tr>
+              <tr>
+                <td><strong>d2log(CPIAUCSL) [tc=6]</strong></td>
+                <td>drift</td>
+                <td class="num">-10.083***</td>
+                <td class="num">-17.393***</td>
+                <td class="num">-6.722***</td>
+                <td class="num">0.025</td>
+                <td class="num">-9.015***</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>dlog(INDPRO) [tc=5]</strong></td>
+                <td>drift</td>
+                <td class="num">-10.313***</td>
+                <td class="num">-9.990***</td>
+                <td class="num">-2.643***</td>
+                <td class="num">0.129</td>
+                <td class="num">-7.461***</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>d(HWI) [tc=2]</strong></td>
+                <td>drift</td>
+                <td class="num">-8.104***</td>
+                <td class="num">-13.888***</td>
+                <td class="num">-2.239**</td>
+                <td class="num">0.075</td>
+                <td class="num">-5.003**</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>dlog(HWI) [alt]</strong></td>
+                <td>drift</td>
+                <td class="num">-9.580***</td>
+                <td class="num">-15.836***</td>
+                <td class="num">-0.740</td>
+                <td class="num">0.060</td>
+                <td class="num">-6.254***</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+              <tr>
+                <td><strong>dlog(PAYEMS) [tc=5]</strong></td>
+                <td>drift</td>
+                <td class="num">-9.992***</td>
+                <td class="num">-12.427***</td>
+                <td class="num">-5.401***</td>
+                <td class="num">0.039</td>
+                <td class="num">-7.236***</td>
+                <td><span style="font-size:0.8rem; color:#155724; background:#d4edda; padding:2px 6px; border-radius:3px;">I(0) Stationary</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footnote">
+            <strong>Notes:</strong> ADF lag length selected via BIC (\(p_{\max} = 13\)). PP uses Newey–West Bartlett kernel. ERS denotes Elliott–Rothenberg–Stock DF-GLS test. KPSS tests \(H_0: I(0)\) stationarity. ZA denotes Zivot–Andrews endogenous structural break test. ***, **, and * denote statistical significance at the 1%, 5%, and 10% levels, respectively.
+          </div>
+        </div>
+
+        <h3 id="johansen-cointegration">4.2 Johansen Cointegration Rank Analysis &amp; VECM(r = 3)</h3>
+        <p>
+          Enders (2015, Ch. 6) emphasizes that if non-stationary series share common stochastic trends, estimating an unrestricted VAR solely in first differences omits long-run cointegrating equilibria. Table 3 presents Johansen Trace and Maximum Eigenvalue rank tests across both the 6-variable \(I(1)\) core and the full 7-variable Case 3 (unrestricted constant) system with 2020:03–2020:12 COVID dummies. Adding headline inflation (<code>CPIAUCSL</code>) expands the equilibrium space from \(r = 2\) to exact rank <strong>\(r = 3\)</strong>—unanimously confirmed by both Trace and Maximum Eigenvalue tests at the 1% level in the full 7-variable Case 3 system—motivating our formal <strong>Cointegrated VECM(\(r = 3\))</strong> alongside the levels LP-BVAR(3).
+        </p>
+
+        <div class="table-wrap">
+          <div class="table-title">Table 3. Johansen Cointegration Rank Tests (Levels System, \(k = 6/7\))</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Sample / Specification</th>
+                <th>Null Hypothesis (\(H_0\))</th>
+                <th class="num">Eigenvalue</th>
+                <th class="num">Trace Stat</th>
+                <th class="num">Trace 5% CV</th>
+                <th>Trace Verdict</th>
+                <th class="num">Max-Eig Stat</th>
+                <th class="num">Max-Eig 5% CV</th>
+                <th>Max-Eig Verdict</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="9" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Core 6 I(1) Raw (2010–2022, \(K = 2\))</td></tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 0\)</td>
+                <td class="num">0.5103</td>
+                <td class="num">215.01</td>
+                <td class="num">102.14</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">108.53</td>
+                <td class="num">40.30</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 1\)</td>
+                <td class="num">0.2874</td>
+                <td class="num">106.48</td>
+                <td class="num">76.07</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">51.49</td>
+                <td class="num">34.40</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 2\)</td>
+                <td class="num">0.1506</td>
+                <td class="num">54.99</td>
+                <td class="num">53.12</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">24.81</td>
+                <td class="num">28.14</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 3\)</td>
+                <td class="num">0.1390</td>
+                <td class="num">30.18</td>
+                <td class="num">34.91</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">22.76</td>
+                <td class="num">22.00</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 4\)</td>
+                <td class="num">0.0344</td>
+                <td class="num">7.42</td>
+                <td class="num">19.96</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">5.32</td>
+                <td class="num">15.67</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr><td colspan="9" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Core 6 I(1) + COVID Dummies 2020M3–12 (2010–2022, \(K = 2\))</td></tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 0\)</td>
+                <td class="num">0.5205</td>
+                <td class="num">224.37</td>
+                <td class="num">102.14</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">111.74</td>
+                <td class="num">40.30</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 1\)</td>
+                <td class="num">0.2989</td>
+                <td class="num">112.63</td>
+                <td class="num">76.07</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">53.97</td>
+                <td class="num">34.40</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 2\)</td>
+                <td class="num">0.1673</td>
+                <td class="num">58.66</td>
+                <td class="num">53.12</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">27.83</td>
+                <td class="num">28.14</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 3\)</td>
+                <td class="num">0.1034</td>
+                <td class="num">30.83</td>
+                <td class="num">34.91</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">16.58</td>
+                <td class="num">22.00</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 4\)</td>
+                <td class="num">0.0760</td>
+                <td class="num">14.25</td>
+                <td class="num">19.96</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">12.02</td>
+                <td class="num">15.67</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr><td colspan="9" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">All 7 Vars + COVID Dummies 2020M3–12 [Case 3 Drift, \(K = 3\)]</td></tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 7\)</td>
+                <td>\(r \le 0\)</td>
+                <td class="num">0.5142</td>
+                <td class="num">258.12</td>
+                <td class="num">124.25</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">109.02</td>
+                <td class="num">44.91</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 7\)</td>
+                <td>\(r \le 1\)</td>
+                <td class="num">0.3198</td>
+                <td class="num">149.10</td>
+                <td class="num">90.39</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">58.20</td>
+                <td class="num">39.43</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 7\)</td>
+                <td>\(r \le 2\)</td>
+                <td class="num">0.2884</td>
+                <td class="num">90.90</td>
+                <td class="num">70.60</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">51.38</td>
+                <td class="num">33.32</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 7\)</td>
+                <td>\(r \le 3\)</td>
+                <td class="num">0.1207</td>
+                <td class="num">39.52</td>
+                <td class="num">48.28</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">19.42</td>
+                <td class="num">27.14</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 7\)</td>
+                <td>\(r \le 4\)</td>
+                <td class="num">0.1065</td>
+                <td class="num">20.10</td>
+                <td class="num">31.52</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">17.00</td>
+                <td class="num">21.07</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr><td colspan="9" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Core 6 I(1) Pre-COVID (2010–2020M2, \(K = 2\))</td></tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 0\)</td>
+                <td class="num">0.5183</td>
+                <td class="num">177.69</td>
+                <td class="num">102.14</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">87.65</td>
+                <td class="num">40.30</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 1\)</td>
+                <td class="num">0.2646</td>
+                <td class="num">90.04</td>
+                <td class="num">76.07</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">36.89</td>
+                <td class="num">34.40</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 2\)</td>
+                <td class="num">0.1851</td>
+                <td class="num">53.15</td>
+                <td class="num">53.12</td>
+                <td style="color:#C0392B; font-weight:600;">Reject</td>
+                <td class="num">24.56</td>
+                <td class="num">28.14</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+              <tr>
+                <td style="padding-left:18px;">\(k = 6\)</td>
+                <td>\(r \le 3\)</td>
+                <td class="num">0.1502</td>
+                <td class="num">28.59</td>
+                <td class="num">34.91</td>
+                <td style="color:#27AE60;">Fail</td>
+                <td class="num">19.54</td>
+                <td class="num">22.00</td>
+                <td style="color:#27AE60;">Fail</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footnote">
+            <strong>Notes:</strong> Trace tests unanimously reject \(r \le 2\) and fail to reject \(r \le 3\) across all four specifications, and in the full 7-variable Case 3 system both Trace and Maximum Eigenvalue reject \(r \le 2\) at the 1% level (\(90.90 &gt; 78.87\); \(51.38 &gt; 38.78\)) while failing to reject \(r \le 3\) (\(39.52 &lt; 48.28\); \(19.42 &lt; 27.14\)). This establishes exact cointegration rank \(r = 3\).
+          </div>
+        </div>
+
+        <h3 id="residual-invariance">4.3 Reduced-Form VAR Diagnostics &amp; Residual Invariance Audit</h3>
+        <p>
+          Common-sample lag selection (\(T_{\text{eff}} = 146\), Enders 2015, p. 304) and Sims small-sample LR tests support a parsimonious COVID-controlled VAR(2) augmented with ten monthly 2020:03–2020:12 pulse dummies. Companion matrix eigenvalues confirm full dynamic stability (\(|\lambda_{\max}| = 0.9378 &lt; 1.0\)), and adding <code>CPIAUCSL</code> cleanly passes residual whiteness (asymptotic Portmanteau \(h=12\): \(\chi^2(490) = 528.10, p = 0.114\)). Table 4 reports the \(7 \times 7\) innovation correlation matrix to audit Cholesky causal ordering sensitivity (Enders 2015, p. 298).
+        </p>
+
+        <div class="table-wrap">
+          <div class="table-title">Table 4. COVID-Controlled VAR(2) Innovation Correlation Matrix &amp; Cholesky Invariance Audit (\(k = 7\))</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th class="num">\(\Delta\text{FF}\)</th>
+                <th class="num">\(\Delta^2\text{M2}\)</th>
+                <th class="num">\(\text{BAA}\)</th>
+                <th class="num">\(\Delta^2\text{CPI}\)</th>
+                <th class="num">\(\Delta\text{IP}\)</th>
+                <th class="num">\(\Delta\text{HWI}\)</th>
+                <th class="num">\(\Delta\text{PAY}\)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>FEDFUNDS</strong></td>
+                <td class="num" style="font-weight:600;">1.000</td>
+                <td class="num">-0.161</td>
+                <td class="num">-0.002</td>
+                <td class="num">+0.073</td>
+                <td class="num">+0.012</td>
+                <td class="num" style="color:#C0392B;">-0.215</td>
+                <td class="num">+0.019</td>
+              </tr>
+              <tr>
+                <td><strong>M2SL</strong></td>
+                <td class="num">-0.161</td>
+                <td class="num" style="font-weight:600;">1.000</td>
+                <td class="num">+0.160</td>
+                <td class="num">-0.163</td>
+                <td class="num">-0.066</td>
+                <td class="num">+0.071</td>
+                <td class="num">-0.082</td>
+              </tr>
+              <tr>
+                <td><strong>BAA10YM</strong></td>
+                <td class="num">-0.002</td>
+                <td class="num">+0.160</td>
+                <td class="num" style="font-weight:600;">1.000</td>
+                <td class="num">-0.162</td>
+                <td class="num">+0.116</td>
+                <td class="num">+0.130</td>
+                <td class="num">+0.101</td>
+              </tr>
+              <tr>
+                <td><strong>CPIAUCSL</strong></td>
+                <td class="num">+0.073</td>
+                <td class="num">-0.163</td>
+                <td class="num">-0.162</td>
+                <td class="num" style="font-weight:600;">1.000</td>
+                <td class="num">-0.140</td>
+                <td class="num">+0.036</td>
+                <td class="num">+0.038</td>
+              </tr>
+              <tr>
+                <td><strong>INDPRO</strong></td>
+                <td class="num">+0.012</td>
+                <td class="num">-0.066</td>
+                <td class="num">+0.116</td>
+                <td class="num">-0.140</td>
+                <td class="num" style="font-weight:600;">1.000</td>
+                <td class="num">+0.103</td>
+                <td class="num">+0.090</td>
+              </tr>
+              <tr>
+                <td><strong>HWI</strong></td>
+                <td class="num" style="color:#C0392B;">-0.215</td>
+                <td class="num">+0.071</td>
+                <td class="num">+0.130</td>
+                <td class="num">+0.036</td>
+                <td class="num">+0.103</td>
+                <td class="num" style="font-weight:600;">1.000</td>
+                <td class="num" style="color:#C0392B;">+0.420</td>
+              </tr>
+              <tr>
+                <td><strong>PAYEMS</strong></td>
+                <td class="num">+0.019</td>
+                <td class="num">-0.082</td>
+                <td class="num">+0.101</td>
+                <td class="num">+0.038</td>
+                <td class="num">+0.090</td>
+                <td class="num" style="color:#C0392B;">+0.420</td>
+                <td class="num" style="font-weight:600;">1.000</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footnote">
+            <strong>Notes:</strong> Residual correlation matrix for the 7-variable COVID-controlled VAR(2) (2020:03–2020:12 pulse dummies, 10 months, per Wei 2019, Sec. 2.7). Following Enders (2015, p. 298), the 5% significance threshold is \(1.96/\sqrt{T_e} = 0.159\) (\(T_e = 152\)). Cross-block policy–activity and inflation–labor residual correlations remain near zero (<code>FEDFUNDS</code>–<code>PAYEMS</code> \(= +0.019\), <code>CPIAUCSL</code>–<code>HWI</code> \(= +0.036\), <code>CPIAUCSL</code>–<code>PAYEMS</code> \(= +0.038\)), leaving only the immediate policy–vacancy response (\(\hat{\rho} = -0.215\)) and within-labor block co-movement (\(+0.420\)).
+          </div>
+        </div>
+
+        <h3 id="model-specifications">4.4 Candidate Model Specifications</h3>
+        <div class="table-wrap">
+          <div class="table-title">Table 5. Model Specifications, COVID-19 Treatments &amp; Identification Schemes</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model Architecture</th>
+                <th>Class</th>
+                <th>Post-2022 Conditioning Design</th>
+                <th>Specification, COVID Handling &amp; Tuning Discipline</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>COVID-Controlled VAR(2)</strong></td>
+                <td>Classical Econometric</td>
+                <td>Unconditional &amp; Waggoner–Zha (\(\mathcal{C}\) fixed)</td>
+                <td>Stationary 7-variable FRED-MD system; \(p=2\) via common-sample LR; 10 monthly COVID pulse dummies (2020:03–2020:12).</td>
+              </tr>
+              <tr>
+                <td><strong>Cointegrated VECM(\(r = 3\))</strong></td>
+                <td>Classical Econometric</td>
+                <td>Waggoner–Zha on levels companion</td>
+                <td>Case 3 Johansen MLE (\(r = 3, K = 3\)) in log-levels with 2020:03–2020:12 dummies; preserves long-run equilibrium error correction.</td>
+              </tr>
+              <tr>
+                <td><strong>Lenza–Primiceri BVAR(2)/(3)</strong></td>
+                <td>Bayesian Econometric</td>
+                <td>500-draw Waggoner–Zha predictive density</td>
+                <td>Natural conjugate Minnesota shrinkage (\(\lambda_1\)) &amp; exact marginal-likelihood COVID volatility scaling \((s_0, s_1, s_2, \rho)\) (Lenza &amp; Primiceri, 2022).</td>
+              </tr>
+              <tr>
+                <td><strong>TFT / LSTM (Planned)</strong></td>
+                <td>Deep Sequence Learning</td>
+                <td>Known future covariates (\(\mathcal{C}\))</td>
+                <td>Trained strictly on 2010–2022 data with pre-2022 expanding CV only; no post-2022 tuning even if small-sample (\(T = 154\)) neural nets trail BVAR/VECM.</td>
+              </tr>
+              <tr>
+                <td><strong>Chronos-2 / TimesFM (Planned)</strong></td>
+                <td>Foundation Model (Zero-Shot)</td>
+                <td>Covariate-conditioned zero-shot</td>
+                <td>Chronos (2024, <em>TMLR</em>) is univariate-only; multivariate conditioning uses covariate-capable <strong>Chronos-2 (2025)</strong> and TimesFM (2024) with documented pre-2022 cutoffs.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. EMPIRICAL FINDINGS & THEORETICAL INTERPRETATION -->
+      <section class="article-section" id="findings">
+        <h2>5. Part A: Single-Origin Counterfactual Findings &amp; Interpretation</h2>
+
+        <p>
+          Following Waggoner &amp; Zha (1999) exact minimum-MSE conditional forecasting, both the COVID-controlled stationary VAR(2) and the formal cointegrated Case 3 VECM(\(r = 3\))—each incorporating ten monthly <strong>2020:03–2020:12</strong> pandemic pulse dummies per Wei (2019, Sec. 2.7)—were estimated strictly on the pre-AI training sample (2010M1–2022M10) and conditioned on the realized post-2022 paths of \(\mathcal{C} = \{\text{FEDFUNDS}, \text{M2SL}, \text{BAA10YM}, \text{CPIAUCSL}\}\). Systematic forecast errors over the 46-month out-of-sample window (November 2022 to August 2026) were tested for non-zero means via Newey–West (1987) HAC standard errors with Bartlett kernel bandwidth \(b = 3\).
+        </p>
+
+        <h3 id="hac-break-tests">5.1 Out-of-Sample Evaluation &amp; Newey–West HAC Structural Break Tests</h3>
+        <div class="table-wrap">
+          <div class="table-title">Table 6. Out-of-Sample Evaluation &amp; Newey–West HAC Structural Break Tests (2022M11–2026M8, \(k = 7\))</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Target Variable &amp; Model Regime</th>
+                <th class="num">Mean Error (\(\bar{e}\))</th>
+                <th class="num">HAC Std. Error</th>
+                <th class="num">\(t\)-ratio</th>
+                <th class="num">\(p\)-value</th>
+                <th class="num">RMSE</th>
+                <th>Empirical Finding</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="7" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">JOLTS Job Openings (HWI, Thousands of Openings/Month)</td>
+              </tr>
+              <tr>
+                <td>Unconditional VAR(2) Baseline</td>
+                <td class="num">−57.98</td>
+                <td class="num">28.59</td>
+                <td class="num">−2.028</td>
+                <td class="num">0.049</td>
+                <td class="num">341.25</td>
+                <td>Significant Overprediction (−27.4% Gap)</td>
+              </tr>
+              <tr style="background:rgba(192, 57, 43, 0.05); font-weight:600;">
+                <td>Policy-Conditioned VAR(2) (Waggoner–Zha)</td>
+                <td class="num" style="color:#C0392B;">−217.23</td>
+                <td class="num">33.55</td>
+                <td class="num" style="color:#C0392B;">−6.475</td>
+                <td class="num" style="color:#C0392B;">6.15 × 10<sup>−8</sup></td>
+                <td class="num">401.17</td>
+                <td style="color:#C0392B;">Acute Structural Shortfall (−58.5% Level Gap)</td>
+              </tr>
+              <tr style="background:rgba(21, 128, 61, 0.05); font-weight:600;">
+                <td>Policy-Conditioned VECM(\(r = 3\)) (Levels)</td>
+                <td class="num" style="color:#15803D;">+41.18</td>
+                <td class="num">35.76</td>
+                <td class="num" style="color:#15803D;">+1.151</td>
+                <td class="num">0.256</td>
+                <td class="num">374.89</td>
+                <td style="color:#15803D;">Inflation + Tightening Fully Absorb Cooling (+36.5% Gap)</td>
+              </tr>
+              <tr>
+                <td colspan="7" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Total Nonfarm Payrolls (PAYEMS, Monthly % Growth)</td>
+              </tr>
+              <tr>
+                <td>Unconditional VAR(2) Baseline</td>
+                <td class="num">−0.093%</td>
+                <td class="num">0.013%</td>
+                <td class="num">−7.240</td>
+                <td class="num">4.49 × 10<sup>−9</sup></td>
+                <td class="num">0.115%</td>
+                <td>Unconditional Deceleration (−4.2% Gap)</td>
+              </tr>
+              <tr style="background:rgba(31, 97, 141, 0.05); font-weight:600;">
+                <td>Policy-Conditioned VAR(2) (Waggoner–Zha)</td>
+                <td class="num" style="color:#1F618D;">−0.146%</td>
+                <td class="num">0.018%</td>
+                <td class="num" style="color:#1F618D;">−8.063</td>
+                <td class="num" style="color:#1F618D;">2.79 × 10<sup>−10</sup></td>
+                <td class="num">0.167%</td>
+                <td style="color:#1F618D;">Modest Cooling (−6.5% Gap; +5.08M Jobs Added)</td>
+              </tr>
+              <tr style="background:rgba(21, 128, 61, 0.05); font-weight:600;">
+                <td>Policy-Conditioned VECM(\(r = 3\)) (Levels)</td>
+                <td class="num" style="color:#15803D;">+0.041%</td>
+                <td class="num">0.009%</td>
+                <td class="num" style="color:#15803D;">+4.381</td>
+                <td class="num" style="color:#15803D;">6.99 × 10<sup>−5</sup></td>
+                <td class="num">0.078%</td>
+                <td style="color:#15803D;">Resilient Expansion (+1.9% Gap; 159.0M vs 156.0M)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="counterfactual-trajectories" style="margin-top:28px;">5.2 Conditional Counterfactual Trajectories vs. Realized Out-of-Sample Paths</h3>
+        <div class="figure-block" id="fig-counterfactuals" style="margin-top:12px;">
+          <div class="figure-heading">Figure 5. Conditional Counterfactual Trajectories — VAR(2) &amp; Cointegrated VECM(r = 3) (2022–2026)</div>
+          <div style="max-width:820px; margin:14px auto;">
+            <img src="assets/images/fig4_web_counterfactuals.png" alt="Conditional Counterfactual Trajectories" style="width:100%; height:auto; border-radius:6px; display:block; border:1px solid #e2e8f0; box-shadow:0 1px 4px rgba(0,0,0,0.06);" />
+          </div>
+          <div class="figure-caption">
+            Realized post-2022 trajectory (red solid) versus COVID-controlled (2020:03–2020:12) policy-conditioned VAR(2) (blue dashed), formal Case 3 policy-conditioned VECM(\(r = 3\)) (green solid), and unconditional VAR(2) forecast (gray dotted). Enforcing all \(r = 3\) Johansen price–policy–labor cointegrating vectors eliminates unshrunk OLS drift (17.07M openings, 170.05M payrolls): VECM(\(r = 3\)) projects 2026M8 payrolls at 156.02M versus 159.02M realized (+1.9%) and openings at 5.18M versus 7.08M realized (+36.5%, \(p = 0.256\)), demonstrating that joint inflation and rate tightening predict deep labor cooling once long-run equilibria are enforced.
+          </div>
+        </div>
+
+        <h3 id="structural-irfs" style="margin-top:28px;">5.3 Structural Impulse Responses &amp; Identification Invariance Validation</h3>
+        <div class="figure-block" style="margin-top:12px;">
+          <div class="figure-heading">Figure 6. Structural Impulse Response Functions &amp; Cholesky Invariance Validation</div>
+          <div class="figure-grid-2">
+            <div>
+              <img src="assets/images/fig2_structural_irfs.png" alt="Structural IRFs" style="width:100%; height:auto; border-radius:6px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.05);" />
+              <p style="font-size:0.84rem; color:var(--text-muted); margin-top:6px; text-align:center;">(a) Orthogonalized IRFs with 95% bootstrap CIs (24-month horizon)</p>
+            </div>
+            <div>
+              <img src="assets/images/fig3_ordering_robustness_irf.png" alt="Ordering Robustness" style="width:100%; height:auto; border-radius:6px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.05);" />
+              <p style="font-size:0.84rem; color:var(--text-muted); margin-top:6px; text-align:center;">(b) Cholesky ordering invariance check (Enders 2015, p. 298)</p>
+            </div>
+          </div>
+          <div class="figure-caption">
+            Structural transmission of 1-SD contractionary monetary policy and credit spread shocks in the 7-variable COVID-controlled VAR(2) (2020:03–2020:12 dummies). Controlling for the full 2020 pandemic window yields textbook-negative labor contraction: job openings respond immediately and persistently, while payroll growth turns negative after month 3. Panel (b) verifies ordering invariance beyond impact, supported by virtually zero cross-block residual correlations (\(|\hat{\rho}_{\text{FF,PAY}}| = 0.019\), \(|\hat{\rho}_{\text{CPI,HWI}}| = 0.036\)).
+          </div>
+        </div>
+
+        <div class="figure-block" style="margin-top:24px;">
+          <div class="figure-heading">Figure 7. Multivariate Outlier Audit &amp; COVID-19 Shock Decomposition (Wei 2019, Sec. 2.7)</div>
+          <div style="max-width:820px; margin:14px auto;">
+            <img src="assets/images/fig1_covid_outlier_audit.png" alt="Multivariate Outlier Audit" style="width:100%; height:auto; border-radius:6px; display:block; border:1px solid #e2e8f0; box-shadow:0 1px 4px rgba(0,0,0,0.06);" />
+          </div>
+          <div class="figure-caption">
+            Tsay–Peña–Pankratz Multivariate Innovational Outlier (MIO) test statistic against the exact Bonferroni 1% critical value (\(\chi^2_{1-0.01/152}(7) = 30.87\)), identifying March 2020 (\(J_{I,h} = 107.54, z_{\text{FEDFUNDS}} = -9.07\)) and April 2020 (\(J_{I,h} = 38.11, z_{\text{PAYEMS}} = -6.05\)) as extreme shocks requiring explicit 2020:03–2020:12 intervention and Lenza–Primiceri volatility scaling.
+          </div>
+        </div>
+
+        <h3 id="dmp-theory" style="margin-top:36px;">5.4 Theoretical Search-and-Matching Interpretation &amp; Inflation Conditioning</h3>
+        <p>
+          Under canonical Diamond–Mortensen–Pissarides (DMP) search and matching theory (Pater 2017), firms create vacancies up to the point where the marginal cost of posting equals the expected present discounted value of a filled position. A classic monetary tightening combined with headline inflation erodes real surplus and elevates borrowing costs, pulling down vacancy creation well before aggregate payrolls contract.
+        </p>
+        <p>
+          Expanding the conditioning block to include headline CPI inflation (<code>CPIAUCSL</code>) delivers a decisive empirical finding across model architectures:
+        </p>
+        <ul style="margin: 12px 0 16px 24px; line-height: 1.6;">
+          <li><strong>JOLTS Job Openings (<code>HWI</code>)</strong>: Realized job openings fell from 10.45 million in October 2022 to 7.08 million in August 2026 (−3.37 million postings, or −32.2%). In stationary differenced models that omit long-run price–policy equilibria, this appears as an extreme shortfall (−58.5% in <code>COVID-VAR(2)</code>; −47.6% in <code>LP-BVAR(2)</code>). Once headline inflation and all three cointegrating relationships are incorporated in the levels <code>LP-BVAR(3)</code>, however, the conditional counterfactual drops to 8.70M—cutting the unexplained 2026 vacancy gap to <strong>−18.7%</strong> (\(\bar{e} = -37.3\text{k/mo}\), 95% credible interval \([-113.1, +31.7]\) spanning zero, \(P(\bar{e} &lt; 0) = 0.846\)). In the unregularized <code>VECM(r = 3)</code>, joint inflation–tightening pressure pulls equilibrium openings even lower (5.18M), leaving no negative aggregate vacancy break (\(p = 0.256\)).</li>
+          <li><strong>Aggregate Payrolls (<code>PAYEMS</code>)</strong>: Total nonfarm payrolls added <strong>+5.08 million net jobs</strong> (153.94M to 159.02M, +3.3%). Relative to the levels <code>LP-BVAR(3)</code> conditional median (167.33M), payrolls show a moderate <strong>−5.0% gap</strong> (\(\bar{e} = -0.112\%/\text{mo}\), 95% interval \([-0.243, +0.006]\)), whereas relative to cointegrated <code>VECM(r = 3)</code> (156.02M), realized payrolls outperform counterfactual equilibrium by <strong>+1.9%</strong>.</li>
+        </ul>
+        <p>
+          <strong>Critical Identification Caveat (Omitted Confounders):</strong> Including <code>CPIAUCSL</code> demonstrates directly why conditional forecast residuals cannot be equated automatically to generative AI. Even after controlling for rates, liquidity, credit spreads, and inflation, the residual \(e_t\) still absorbs <strong>fiscal policy impulses</strong> (CHIPS, IRA, federal deficits), <strong>post-pandemic immigration and labor-supply normalization</strong>, <strong>prime-age participation shifts</strong>, and <strong>post-COVID sectoral reallocation</strong>. Section 7 audits these remaining residuals via pre-2022 pseudo-breaks and sectoral AI-exposure placebos.
+        </p>
+
+        <h3 id="transmission-lags" style="margin-top:28px;">5.5 Methodological Transmission Lag Accounting</h3>
+        <p>
+          Standard dummy-break regressions fail because monetary policy and inflation transmit with substantial distributed lags and because historically tight post-2022 corporate credit spreads (<code>BAA10YM</code> averaging 1.72% vs. 2.52% pre-AI) partially offset policy-rate drag. As demonstrated in Figure 6(a), policy shocks hit vacancy postings immediately while affecting payroll growth with a multi-quarter lag. By integrating dynamic multipliers \(\mathbf{M}_{h-s}\mathbf{P}\) over the entire 46-month horizon via exact Waggoner–Zha minimum-MSE projection, our framework purges distributed monetary and inflation transmission while preserving Cholesky ordering invariance.
+        </p>
+
+        <h3 id="statistical-rigor" style="margin-top:28px;">5.6 Statistical Rigor &amp; Econometric Validation</h3>
+        <ol style="margin: 12px 0 16px 24px; line-height: 1.6;">
+          <li><strong>Common-Sample Lag Selection &amp; Stability</strong>: Following Enders (2015, p. 304), Sims small-sample LR tests and information criteria were evaluated on the exact common effective sample (\(T_{\text{eff}} = 146\)), confirming full dynamic stability (\(|\lambda_{\max}| = 0.9378 &lt; 1\) for COVID-controlled VAR(2) with 2020:03–2020:12 dummies and \(0.9958 &lt; 1\) for Levels LP-BVAR(3)).</li>
+          <li><strong>Outlier Intervention &amp; Clean White Noise</strong>: Incorporating ten Wei (2019, Sec. 2.7) pulse dummies (2020:03–2020:12) alongside headline inflation cleanly passes residual whiteness (Portmanteau \(h = 12\): \(\chi^2(490) = 528.10, p = 0.114\)), removes the spurious COVID-induced positive monetary shock, and yields ordering-invariant IRFs alongside strictly ordering-invariant Waggoner–Zha minimum-MSE projections.</li>
+          <li><strong>HAC &amp; Full Predictive Density Inference</strong>: Combining Newey–West (1987) HAC standard errors (bandwidth \(b = 3\)) with 500-draw Waggoner–Zha (1999) conditional predictive fan charts demonstrates how model specification (differenced vs. cointegrated levels) and inflation conditioning govern aggregate labor break significance.</li>
+        </ol>
+      </section>
+
+      <!-- 6. BAYESIAN VAR & COVID VOLATILITY SCALING -->
+      <section class="article-section" id="bvar">
+        <h2>6. Bayesian VAR &amp; COVID-19 Volatility Scaling</h2>
+
+        <h3 id="bvar-prior">6.1 Exact Marginal-Likelihood Minnesota Prior &amp; Lenza–Primiceri (2022) Scaling</h3>
+        <p>
+          As shown in Section 4.2, Johansen cointegration tests identify \(r = 3\) long-run equilibrium relationships in the 7-variable system, while OLS VAR(2) suffers from parameter proliferation and unshrunk drift. Following <strong>Giannone, Lenza &amp; Primiceri (2015)</strong>, <strong>Crump et al. (2021)</strong>, and <strong>Lenza &amp; Primiceri (2022, <em>JAE</em>)</strong>, we formulate a conjugate Normal-Inverse-Wishart Minnesota BVAR with time-varying pandemic innovation volatility \(\boldsymbol{\varepsilon}_t \sim \mathcal{N}(\mathbf{0}, s_t^2 \boldsymbol{\Sigma})\), where \(s_{2020\text{M}3} = \bar{s}_0\), \(s_{2020\text{M}4} = \bar{s}_1\), and \(s_t = 1 + (\bar{s}_2 - 1)\rho^{t - t^* - 2}\) for \(t \ge 2020\text{M}5\).
+        </p>
+        <p>
+          Using pre-COVID univariate AR scales \(\sigma_i\) (2010M1–2020M2) to avoid pandemic variance contamination, we maximize the exact closed-form log marginal likelihood over \((\lambda_1, \bar{s}_0, \bar{s}_1, \bar{s}_2, \rho)\). For the stationary differenced BVAR(2), the data-driven optimum is \(\hat{\lambda}_1 = 0.204\), \(\hat{s}_0 = 9.68\), \(\hat{s}_1 = 64.08\), \(\hat{s}_2 = 5.04\), and \(\hat{\rho} = 0.947\), yielding an overwhelming <strong>Log Bayes Factor of +410.6</strong> over the unscaled BVAR (\(\log p = -2324.4\) vs. \(-2735.0\)). For our headline cointegration-preserving <strong>Levels LP-BVAR(3)</strong> (random-walk prior \(\delta_i = 1\) on <code>FEDFUNDS</code>, \(100\log\text{M2SL}\), <code>BAA10YM</code>, \(100\log\text{CPIAUCSL}\), \(100\log\text{INDPRO}\), \(100\log\text{HWI}\), \(100\log\text{PAYEMS}\)), the optimum is \(\hat{\lambda}_1 = 0.117\), \(\hat{s}_0 = 10.37\), \(\hat{s}_1 = 71.97\), \(\hat{s}_2 = 4.66\), \(\hat{\rho} = 0.924\) (\(|\lambda_{\max}| = 0.9958\))—automatically preserving the \(r = 3\) Johansen cointegrating vectors under Bayesian shrinkage.
+        </p>
+
+        <h3 id="bvar-bands" style="margin-top:28px;">6.2 Exact Waggoner–Zha Conditional Predictive Fan Charts</h3>
+        <p>
+          For each Bayesian specification, we generate \(M = 500\) draws from the joint predictive density combining Normal-Inverse-Wishart parameter uncertainty \((\mathbf{B}^{(m)}, \boldsymbol{\Sigma}^{(m)})\) and exact conditional innovation projections \(\boldsymbol{\eta}^{(m)} \sim \mathcal{N}(\hat{\boldsymbol{\eta}}, \mathbf{I} - \mathbf{R}^\top (\mathbf{R}\mathbf{R}^\top)^{-1}\mathbf{R})\) per Waggoner &amp; Zha (1999, Eq. 12).
+        </p>
+
+        <div class="figure-block">
+          <div class="figure-heading">Figure 8. Exact Waggoner–Zha Predictive Fan Charts — Cointegration-Preserving LP-BVAR(3) (2022–2026)</div>
+          <div style="max-width:820px; margin:14px auto;">
+            <img src="assets/images/fig5_bvar_posterior_bands.png" alt="BVAR Predictive Fan Charts" style="width:100%; height:auto; border-radius:6px; display:block; border:1px solid #e2e8f0; box-shadow:0 1px 4px rgba(0,0,0,0.06);" />
+          </div>
+          <div class="figure-caption">
+            Out-of-sample cumulative level trajectories under the 7-variable cointegration-preserving Lenza–Primiceri BVAR(3). Red solid line: realized post-2022 data; blue dashed line: policy-and-inflation-conditioned median fixing <code>FEDFUNDS</code>, <code>M2SL</code>, <code>BAA10YM</code>, and <code>CPIAUCSL</code>; dark and light blue ribbons: 68% and 95% exact Waggoner–Zha predictive intervals (\(M = 500\)); gray dotted line: unconditional median. Conditioning on realized inflation pulls the vacancy counterfactual down to 8.70M so realized openings (7.08M, −18.7% gap) track near the lower 68% boundary and remain inside the 95% predictive fan chart, while payrolls end −5.0% below the conditional median (right on the lower 95% edge).
+          </div>
+        </div>
+
+        <h3 id="bvar-comparison" style="margin-top:28px;">6.3 Model Comparison Ledger: Classical VAR/VECM vs. Bayesian VAR</h3>
+        <p>
+          Table 7 synthesizes conditional counterfactual performance across all five classical and Bayesian specifications (every interval and probability computed directly from 500 posterior draws or HAC covariance; zero hardcoded values):
+        </p>
+
+        <div class="table-wrap" style="margin: 16px 0 24px 0;">
+          <div class="table-title">Table 7. Classical VAR/VECM vs. Lenza–Primiceri BVAR Conditional Counterfactual Ledger (2022M11–2026M8, \(k = 7\))</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model Specification</th>
+                <th class="num">HWI \(\bar{e}\) (k/mo)</th>
+                <th class="num">HWI 95% Interval</th>
+                <th class="num">HWI 2026 Gap</th>
+                <th class="num">PAYEMS \(\bar{e}\) (%/mo)</th>
+                <th class="num">PAYEMS 95% Interval</th>
+                <th class="num">PAYEMS 2026 Gap</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>COVID-Controlled VAR(2) (OLS)</strong></td>
+                <td class="num">−217.2</td>
+                <td class="num">[−283.0, −151.5]</td>
+                <td class="num" style="color:#C0392B;">−58.5%</td>
+                <td class="num">−0.146%</td>
+                <td class="num">[−0.181, −0.110]</td>
+                <td class="num">−6.5%</td>
+              </tr>
+              <tr style="background:rgba(21, 128, 61, 0.05);">
+                <td style="color:#15803D;"><strong>Cointegrated VECM(\(r = 3\)) [Levels]</strong></td>
+                <td class="num">+41.2</td>
+                <td class="num">[−28.9, +111.3]</td>
+                <td class="num" style="color:#15803D;">+36.5%</td>
+                <td class="num">+0.041%</td>
+                <td class="num">[+0.023, +0.060]</td>
+                <td class="num" style="color:#15803D;">+1.9%</td>
+              </tr>
+              <tr>
+                <td><strong>Unscaled Minnesota BVAR(2) [Diff]</strong></td>
+                <td class="num">−201.0</td>
+                <td class="num">[−311.5, −92.9]</td>
+                <td class="num" style="color:#C0392B;">−56.4%</td>
+                <td class="num">−0.096%</td>
+                <td class="num">[−0.324, +0.141]</td>
+                <td class="num">−4.3%</td>
+              </tr>
+              <tr>
+                <td><strong>Lenza–Primiceri BVAR(2) [Diff]</strong></td>
+                <td class="num">−139.4</td>
+                <td class="num">[−207.9, −74.8]</td>
+                <td class="num" style="color:#C0392B;">−47.6%</td>
+                <td class="num">−0.082%</td>
+                <td class="num">[−0.117, −0.045]</td>
+                <td class="num">−3.7%</td>
+              </tr>
+              <tr style="background:rgba(31, 97, 141, 0.06); font-weight:600;">
+                <td style="color:#1F618D;"><strong>Lenza–Primiceri BVAR(3) [Levels]</strong></td>
+                <td class="num" style="color:#1F618D;">−37.3</td>
+                <td class="num">[−113.1, +31.7]</td>
+                <td class="num" style="color:#1F618D;">−18.7%</td>
+                <td class="num">−0.112%</td>
+                <td class="num">[−0.243, +0.006]</td>
+                <td class="num" style="color:#1F618D;">−5.0%</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footnote">
+            <strong>Notes:</strong> Evaluation horizon \(H = 46\) months (2022M11–2026M8) conditioned on \(\mathcal{C} = \{\text{FEDFUNDS}, \text{M2SL}, \text{BAA10YM}, \text{CPIAUCSL}\}\). Realized 2026M8 levels: <code>HWI</code> = 7,079k; <code>PAYEMS</code> = 159,015k. Unscaled BVAR(2) suffers severe COVID-inflated payroll uncertainty ([−0.324, +0.141]), which Lenza–Primiceri scaling shrinks more than 6× (Log Bayes Factor = \(+410.6\)). While differenced models still show large vacancy shortfalls (\(P(\bar{e}_{\text{HWI}} &lt; 0) = 1.000\)), adding headline inflation to cointegration-preserving levels models cuts the LP-BVAR(3) vacancy gap to −18.7% (\(P(\bar{e}_{\text{HWI}} &lt; 0) = 0.846\), 95% CI spanning zero) and eliminates negative residuals in <code>VECM(r = 3)</code> (\(P = 0.125\)).
+          </div>
+        </div>
+
+        <div class="figure-block">
+          <div class="figure-heading">Figure 9. Multi-Specification Counterfactual Comparison — Classical VAR/VECM vs. Bayesian (2022–2026)</div>
+          <div style="max-width:820px; margin:14px auto;">
+            <img src="assets/images/fig6_bvar_vs_var_counterfactual.png" alt="Multi-Specification Comparison" style="width:100%; height:auto; border-radius:6px; display:block; border:1px solid #e2e8f0; box-shadow:0 1px 4px rgba(0,0,0,0.06);" />
+          </div>
+          <div class="figure-caption">
+            Overlaid policy-and-inflation-conditioned level trajectories across COVID-Controlled VAR(2) (gray dotdash), Cointegrated VECM(\(r = 3\)) (green longdash), Stationary LP-BVAR(2) (amber dashed), and Cointegration-Preserving Levels LP-BVAR(3) (navy solid) versus realized data (red solid). The spread between differenced models (which omit price–policy–labor equilibria) and cointegrated levels models (which bracket realized <code>HWI</code> between 5.18M and 8.70M) highlights the decisive role of cointegration and inflation conditioning.
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ATTRIBUTION FALSIFICATION BATTERY -->
+      <section class="article-section" id="falsification">
+        <h2>7. Part A Robustness: Attribution Falsification &amp; Placebo Battery</h2>
+
+        <p>
+          Because an unexplained conditional forecast error captures every omitted macroeconomic factor—fiscal deficits, post-pandemic immigration, labor-force participation shifts, and sectoral reallocation—we execute two falsification exercises using the 7-variable cointegration-preserving <code>LP-BVAR(3)</code> conditional framework to test whether post-2022 residuals exceed normal pre-AI historical noise or cluster selectively in AI-exposed sectors.
+        </p>
+
+        <h3 id="pseudo-breaks">7.1 Pre-2022 Pseudo-Break Placebos (2015M3–2018M3)</h3>
+        <p>
+          We repeat the exact 7-variable conditional forecasting exercise at 13 quarterly pre-2022 pseudo-break origins spanning 2015M3–2018M3, each evaluated over an identical clean 24-month pre-COVID window ending on or before 2020M2 (re-estimating the Levels Minnesota BVAR(3) strictly up to each pseudo-origin). Across all 13 pre-AI windows, the mean 24-month <code>HWI</code> conditional gap is <strong>0.0%</strong> (ranging from −27.9% at 2016M12 to +37.6% at 2017M6). Once headline inflation (<code>CPIAUCSL</code>) is included in \(\mathcal{C}\), the actual post-2022 vacancy shortfall shrinks to <strong>−11.5%</strong> (\(t = -0.83, p = 0.417\)) at the matched 24-month horizon (2024M10)—equaled or exceeded by <strong>4 / 13 (30.8%)</strong> of pre-AI placebo windows—and <strong>−19.1%</strong> (\(t = -1.03, p = 0.310\)) over 46 months, exceeded by <strong>2 / 13 (15.4%)</strong> of pre-AI windows. Thus, once monetary tightening and inflation are jointly conditioned on, the aggregate post-2022 JOLTS opening decline falls squarely within historical pre-AI conditional forecast variability.
+        </p>
+
+        <h3 id="sectoral-placebos" style="margin-top:24px;">7.2 Sectoral AI-Exposure Placebos (2022M11–2026M8)</h3>
+        <p>
+          Replacing <code>PAYEMS</code> one-at-a-time with sector-specific FRED-MD payrolls while retaining identical 4-variable monetary, credit, and inflation conditioning reveals informative cross-sector heterogeneity (Table 8, Panel B and Figure 10):
+        </p>
+        <ul style="margin: 10px 0 16px 24px; line-height: 1.6;">
+          <li><strong>Institutional Low-AI Control (<code>USGOVT</code>)</strong>: Government payrolls expanded by +4.7% and display virtually <strong>zero conditional gap (−1.5%, \(t = -0.75, p = 0.457\))</strong>, passing the placebo cleanly.</li>
+          <li><strong>High-AI Cognitive Sector (<code>USFIRE</code>)</strong>: Financial activities payrolls contracted in raw terms (−0.4%) and fell <strong>−10.6% below</strong> policy-and-inflation-conditioned counterfactuals (\(t = -11.63, p &lt; 0.001\))—more than double the aggregate payroll gap (−4.9%).</li>
+          <li><strong>Physical Cyclical Controls (<code>MANEMP</code> &amp; <code>USCONS</code>)</strong>: Physical manufacturing (−1.9% raw, <strong>−10.9% conditional gap</strong>, \(t = -6.58\)) and rate-sensitive construction (+6.4% raw, <strong>−9.3% conditional gap</strong>, \(t = -3.35\)) exhibit conditional shortfalls of comparable magnitude to cognitive finance, reflecting elevated mortgage rates and goods-to-services reallocation omitted from the aggregate credit spread. Together with Panel A, this provides rigorous falsification evidence against attributing aggregate post-2022 labor residuals purely to generative AI.</li>
+        </ul>
+
+        <div class="table-wrap" style="margin: 16px 0 24px 0;">
+          <div class="table-title">Table 8. Attribution Falsification Battery: Pre-2022 Pseudo-Breaks &amp; Sectoral Placebos (7-Var LP-BVAR(3))</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Falsification Test / Sector Series</th>
+                <th>Exposure / Window</th>
+                <th class="num">Realized Chg</th>
+                <th class="num">Cond. Gap</th>
+                <th class="num">HAC \(t\)-stat</th>
+                <th class="num">\(p\)-value / Exc.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="6" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Panel A: Pre-2022 Quarterly Pseudo-Breaks (13 Origins, Clean 24-Month Pre-COVID Windows)</td></tr>
+              <tr>
+                <td>Pre-AI Placebo Mean (13 Origins: 2015M3–2018M3)</td>
+                <td>Pre-AI (24m each)</td>
+                <td class="num">—</td>
+                <td class="num">+0.0%</td>
+                <td class="num">—</td>
+                <td class="num">Baseline Dist.</td>
+              </tr>
+              <tr>
+                <td>Most Negative Pre-AI Placebo (2016M12 Origin)</td>
+                <td>2016M12–2018M11</td>
+                <td class="num">—</td>
+                <td class="num">−27.9%</td>
+                <td class="num">−1.35</td>
+                <td class="num">0.189</td>
+              </tr>
+              <tr style="background:rgba(31, 97, 141, 0.05); font-weight:600;">
+                <td style="color:#1F618D;">Actual Post-2022 HWI (Matched 24m Horizon)</td>
+                <td>2022M11–2024M10</td>
+                <td class="num">−29.4%</td>
+                <td class="num" style="color:#1F618D;">−11.5%</td>
+                <td class="num">−0.83</td>
+                <td class="num">0.417 (4/13)</td>
+              </tr>
+              <tr style="background:rgba(31, 97, 141, 0.08); font-weight:600;">
+                <td style="color:#1F618D;">Actual Post-2022 HWI (Full 46m Horizon)</td>
+                <td>2022M11–2026M8</td>
+                <td class="num">−32.2%</td>
+                <td class="num" style="color:#1F618D;">−19.1%</td>
+                <td class="num">−1.03</td>
+                <td class="num">0.310 (2/13)</td>
+              </tr>
+              <tr><td colspan="6" style="font-weight:600; background:var(--surface-sunken, #f8fafc); padding:6px 12px;">Panel B: Sectoral AI-Exposure Placebos (2022M11–2026M8, \(H = 46\))</td></tr>
+              <tr style="background:rgba(21, 128, 61, 0.05);">
+                <td><strong>Government (<code>USGOVT</code>)</strong></td>
+                <td>Low AI (Institutional)</td>
+                <td class="num">+4.7%</td>
+                <td class="num" style="color:#15803D;">−1.5%</td>
+                <td class="num">−0.75</td>
+                <td class="num" style="color:#15803D;">0.457</td>
+              </tr>
+              <tr>
+                <td><strong>Construction (<code>USCONS</code>)</strong></td>
+                <td>Low AI (Rate-Sensitive)</td>
+                <td class="num">+6.4%</td>
+                <td class="num">−9.3%</td>
+                <td class="num">−3.35</td>
+                <td class="num">0.002</td>
+              </tr>
+              <tr>
+                <td><strong>Manufacturing (<code>MANEMP</code>)</strong></td>
+                <td>Low/Med AI (Physical)</td>
+                <td class="num">−1.9%</td>
+                <td class="num">−10.9%</td>
+                <td class="num">−6.58</td>
+                <td class="num">&lt;0.001</td>
+              </tr>
+              <tr>
+                <td><strong>Total Payrolls (<code>PAYEMS</code>)</strong></td>
+                <td>Aggregate Economy</td>
+                <td class="num">+3.3%</td>
+                <td class="num">−4.9%</td>
+                <td class="num">−5.29</td>
+                <td class="num">&lt;0.001</td>
+              </tr>
+              <tr style="background:rgba(192, 57, 43, 0.05);">
+                <td><strong>Finance (<code>USFIRE</code>)</strong></td>
+                <td>High AI (Cognitive)</td>
+                <td class="num">−0.4%</td>
+                <td class="num" style="color:#C0392B;">−10.6%</td>
+                <td class="num">−11.63</td>
+                <td class="num">&lt;0.001</td>
+              </tr>
+              <tr style="background:rgba(31, 97, 141, 0.06); font-weight:600;">
+                <td style="color:#1F618D;"><strong>JOLTS Openings (<code>HWI</code>)</strong></td>
+                <td>Hiring Margin (JOLTS)</td>
+                <td class="num">−32.2%</td>
+                <td class="num" style="color:#1F618D;">−19.1%</td>
+                <td class="num">−1.03</td>
+                <td class="num">0.310</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="figure-block">
+          <div class="figure-heading">Figure 10. Attribution Falsification Battery — Pre-2022 Pseudo-Breaks &amp; Sectoral Placebos</div>
+          <div style="max-width:820px; margin:14px auto;">
+            <img src="assets/images/fig7_falsification_placebo.png" alt="Attribution Falsification and Placebo Tests" style="width:100%; height:auto; border-radius:6px; display:block; border:1px solid #e2e8f0; box-shadow:0 1px 4px rgba(0,0,0,0.06);" />
+          </div>
+          <div class="figure-caption">
+            Panel (a): Distribution of 24-month <code>HWI</code> conditional gaps across 13 pre-AI quarterly pseudo-origins (2015M3–2018M3, navy bars) versus actual post-2022 shortfalls at 24 months (−11.5%, 4/13 exceedance) and 46 months (−19.1%, 2/13 exceedance) under 7-variable inflation-and-policy conditioning. Panel (b): 46-month conditional shortfalls across low-AI, physical, aggregate, and high-AI cognitive sectors.
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. PART B: ROLLING-ORIGIN MULTI-HORIZON EVALUATION -->
+      <section class="article-section" id="rolling-eval">
+        <h2>8. Part B: Rolling-Origin Multi-Horizon Forecast Evaluation (h = 1–12)</h2>
+
+        <p>
+          Because the 46-month counterfactual exercise is a single forecast origin, it cannot statistically rank forecasting models. To satisfy rigorous multi-horizon evaluation standards, Part B conducts an expanding-window <strong>rolling-origin forecast comparison</strong> across <strong>\(N = 73\) origins</strong>—combining 38 clean pre-COVID origins (2016M1–2019M2) and 35 post-2022 origins (2022M10–2025M8)—at horizons \(h = 1, \dots, 12\) in the 7-variable system, with hyperparameters held strictly fixed from pre-2022 estimation (zero look-ahead or post-2022 tuning).
+        </p>
+        <p>
+          Each model is evaluated on level forecasts of <code>HWI</code> and <code>PAYEMS</code> using: (i) <strong>MASE</strong> (Hyndman &amp; Koehler, 2006), scaling MAE against the in-sample naive random-walk benchmark; (ii) exact analytical Gaussian <strong>CRPS</strong> (Gneiting &amp; Raftery, 2007), rewarding both sharp point forecasts and well-calibrated predictive variance; and (iii) <strong>Diebold–Mariano (1995)</strong> tests with <strong>Harvey–Leybourne–Newbold (1997)</strong> small-sample correction and Newey–West HAC variance against the <code>COVID-VAR(2)</code> benchmark.
+        </p>
+
+        <div class="table-wrap" style="margin: 16px 0 24px 0;">
+          <div class="table-title">Table 9. Rolling-Origin Multi-Horizon Forecast Evaluation (\(N = 73\) Origins, \(h = 1\text{–}12\), \(k = 7\))</div>
+          <table class="academic-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">HWI MASE (\(h=1\))</th>
+                <th class="num">HWI MASE (Pool)</th>
+                <th class="num">HWI CRPS (Pool)</th>
+                <th class="num">HWI DM (\(p\))</th>
+                <th class="num">PAY MASE (\(h=1\))</th>
+                <th class="num">PAY MASE (Pool)</th>
+                <th class="num">PAY CRPS (Pool)</th>
+                <th class="num">PAY DM (\(p\))</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>RW-Drift (Naive)</strong></td>
+                <td class="num">1.31</td>
+                <td class="num">3.18</td>
+                <td class="num">405.0</td>
+                <td class="num">+0.02 (0.987)</td>
+                <td class="num">0.52</td>
+                <td class="num">2.82</td>
+                <td class="num">420.6</td>
+                <td class="num">−1.12 (0.268)</td>
+              </tr>
+              <tr>
+                <td><strong>COVID-VAR(2) [Bench]</strong></td>
+                <td class="num">1.28</td>
+                <td class="num">3.12</td>
+                <td class="num">404.3</td>
+                <td class="num">—</td>
+                <td class="num">0.50</td>
+                <td class="num">3.47</td>
+                <td class="num">468.3</td>
+                <td class="num">—</td>
+              </tr>
+              <tr style="background:rgba(21, 128, 61, 0.08); font-weight:600;">
+                <td style="color:#15803D;"><strong>VECM(\(r = 3\)) [Levels]</strong></td>
+                <td class="num" style="color:#15803D;">1.18</td>
+                <td class="num" style="color:#15803D;">2.14</td>
+                <td class="num" style="color:#15803D;">270.3</td>
+                <td class="num" style="color:#15803D;">−1.68 (0.097)</td>
+                <td class="num" style="color:#15803D;">0.40</td>
+                <td class="num" style="color:#15803D;">1.36</td>
+                <td class="num" style="color:#15803D;">187.5</td>
+                <td class="num" style="color:#15803D;">−2.72 (0.008)</td>
+              </tr>
+              <tr>
+                <td><strong>Unscaled-BVAR(2)</strong></td>
+                <td class="num">1.25</td>
+                <td class="num">3.04</td>
+                <td class="num">388.8</td>
+                <td class="num">−1.96 (0.054)</td>
+                <td class="num" style="color:#C0392B;">2.02</td>
+                <td class="num">2.62</td>
+                <td class="num" style="color:#C0392B;">541.4</td>
+                <td class="num">+0.93 (0.354)</td>
+              </tr>
+              <tr>
+                <td><strong>LP-BVAR(2) [Diff]</strong></td>
+                <td class="num">1.24</td>
+                <td class="num">3.10</td>
+                <td class="num">439.4</td>
+                <td class="num">+0.82 (0.417)</td>
+                <td class="num">0.52</td>
+                <td class="num">2.74</td>
+                <td class="num">411.1</td>
+                <td class="num">−1.61 (0.112)</td>
+              </tr>
+              <tr style="background:rgba(31, 97, 141, 0.05); font-weight:600;">
+                <td style="color:#1F618D;"><strong>LP-BVAR(3) [Levels]</strong></td>
+                <td class="num" style="color:#1F618D;">1.19</td>
+                <td class="num" style="color:#1F618D;">2.40</td>
+                <td class="num" style="color:#1F618D;">310.0</td>
+                <td class="num">−0.86 (0.394)</td>
+                <td class="num" style="color:#1F618D;">0.43</td>
+                <td class="num" style="color:#1F618D;">2.16</td>
+                <td class="num" style="color:#1F618D;">312.2</td>
+                <td class="num" style="color:#1F618D;">−1.87 (0.065)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="table-footnote">
+            <strong>Notes:</strong> Expanding-window origins in the 7-variable system: 38 pre-COVID (2016M1–2019M2) + 35 post-2022 (2022M10–2025M8) = 73 origins. DM denotes Diebold–Mariano (1995) HLN-corrected test statistic on pooled CRPS loss differentials (Model − <code>COVID-VAR(2)</code>; negative values indicate superior probabilistic accuracy).
+          </div>
+        </div>
+
+        <p>
+          Three empirical conclusions emerge cleanly from Table 9 and Figure 11—and adding <code>CPIAUCSL</code> markedly improves both cointegration-preserving models:
+        </p>
+        <ol style="margin: 10px 0 16px 24px; line-height: 1.6;">
+          <li><strong>Cointegration Dominates Multi-Horizon Accuracy:</strong> <code>VECM(r = 3)</code> ranks <strong>#1 on both labor targets</strong>—achieving pooled <code>HWI</code> MASE = 2.14 (CRPS = 270.3, DM \(t = -1.68, p = 0.097\)) and slashing <code>PAYEMS</code> CRPS by <strong>−60.0%</strong> relative to <code>COVID-VAR(2)</code> (187.5 vs. 468.3, Diebold–Mariano HLN \(t = -2.72, p = 0.008\)).</li>
+          <li><strong>Levels LP-BVAR(3) Ranks #2 on Both Targets:</strong> Including headline inflation transforms <code>LP-BVAR(3) [Levels]</code> into the clear <strong>#2 model across both <code>HWI</code></strong> (MASE = 2.40, CRPS = 310.0) <strong>and <code>PAYEMS</code></strong> (MASE = 2.16, CRPS = 312.2, −33.3% vs. <code>COVID-VAR(2)</code>, DM \(t = -1.87, p = 0.065\)), decisively beating every differenced specification and <code>RW-Drift</code>.</li>
+          <li><strong>COVID Variance Inflation Destroys Unscaled Density Forecasts:</strong> <code>Unscaled-BVAR(2)</code> finishes <strong>dead last on <code>PAYEMS</code></strong> (1-step MASE = 2.02, pooled CRPS = 541.4), directly demonstrating how omitting pandemic heteroskedasticity corrupts predictive densities.</li>
+        </ol>
+
+        <div class="figure-block">
+          <div class="figure-heading">Figure 11. Rolling-Origin Multi-Horizon CRPS Profile (\(N = 73\) Origins, \(h = 1\text{–}12\))</div>
+          <div style="max-width:820px; margin:14px auto;">
+            <img src="assets/images/fig8_rolling_origin_horizons.png" alt="Rolling-Origin Multi-Horizon CRPS Evaluation" style="width:100%; height:auto; border-radius:6px; display:block; border:1px solid #e2e8f0; box-shadow:0 1px 4px rgba(0,0,0,0.06);" />
+          </div>
+          <div class="figure-caption">
+            Expanding-window Mean CRPS across forecast horizons \(h = 1 \dots 12\) for JOLTS Job Openings (<code>HWI</code>, left) and Total Nonfarm Payrolls (<code>PAYEMS</code>, right) in the 7-variable system. Both cointegration-preserving levels models—<code>VECM(r = 3)</code> (green, #1) and <code>LP-BVAR(3)</code> (navy, #2)—separate decisively below every differenced VAR, unscaled BVAR, and random-walk benchmark across all horizons.
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. REFERENCES -->
+      <section class="article-section" id="references">
+        <h2>9. References &amp; BibTeX</h2>
+
+        <ol class="ref-list">
+          <li>Ansari, A. F., Stella, L., Turkmen, C., Zhang, X., Mercado, P., Shen, H., Shchur, O., Rangapuram, S. S., Pineda Arango, S., Kapoor, S., Zschache, J., Bohlke-Schneider, D., &amp; Wang, B. (2024). Chronos: Learning the language of time series. <em>Transactions on Machine Learning Research</em>.</li>
+          <li>Ansari, A. F., Shchur, O., Küken, J., Auer, A., Han, B., Mercado, P., Rangapuram, S. S., Shen, H., Stella, L., Zhang, X., Goswami, M., Kapoor, S., Maddix, D. C., Guerron, P., Hu, T., Yin, J., Erickson, N., Desai, P. M., Wang, H., Rangwala, H., Karypis, G., Wang, Y., &amp; Bohlke-Schneider, D. (2025). Chronos-2: From univariate to universal forecasting. <em>arXiv preprint</em> arXiv:2510.15821.</li>
+          <li>Bańbura, M., Giannone, D., &amp; Lenza, M. (2015). Conditional forecasts and scenario analysis with vector autoregressions for large cross-sections. <em>International Journal of Forecasting</em>, 31(3), 739–756.</li>
+          <li>Caldara, D., Scotti, C., &amp; Zhong, M. (2023). Macroeconomic and financial risks: A tale of mean and volatility. <em>Board of Governors of the Federal Reserve System, Finance and Economics Discussion Series</em>, 2023-048.</li>
+          <li>Crump, R. K., Eusepi, S., Giannone, D., Qian, E., &amp; Sbordone, A. M. (2021). A large Bayesian VAR of the United States economy. <em>Federal Reserve Bank of New York Staff Reports</em>, (976).</li>
+          <li>Cryer, J. D., &amp; Chan, K.-S. (2008). <em>Time Series Analysis: With Applications in R</em> (2nd ed.). New York, NY: Springer Texts in Statistics.</li>
+          <li>Das, A., Kong, W., Sen, R., &amp; Zhou, Y. (2024). A decoder-only foundation model for time-series forecasting. In <em>Proceedings of the 41st International Conference on Machine Learning (ICML)</em>, vol. 235, pp. 10097–10119.</li>
+          <li>Debortoli, D., Forni, M., Gambetti, L., &amp; Sala, L. (2023). Asymmetric monetary policy tradeoffs. <em>BSE Working Paper</em>, 1404.</li>
+          <li>Diebold, F. X., &amp; Mariano, R. S. (1995). Comparing predictive accuracy. <em>Journal of Business &amp; Economic Statistics</em>, 13(3), 253–263.</li>
+          <li>Eksi, O., &amp; Tas, B. K. O. (2022). Time-varying effect of uncertainty shocks on unemployment. <em>Economic Modelling</em>, 110, 105810.</li>
+          <li>Enders, W. (2015). <em>Applied Econometric Time Series</em> (4th ed.). Hoboken, NJ: John Wiley &amp; Sons.</li>
+          <li>Giannone, D., Lenza, M., &amp; Primiceri, G. E. (2015). Prior selection for vector autoregressions. <em>The Review of Economics and Statistics</em>, 97(2), 436–451.</li>
+          <li>Gneiting, T., &amp; Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. <em>Journal of the American Statistical Association</em>, 102(477), 359–378.</li>
+          <li>Harvey, D., Leybourne, S., &amp; Newbold, P. (1997). Testing the equality of prediction mean squared errors. <em>International Journal of Forecasting</em>, 13(2), 281–291.</li>
+          <li>Hyndman, R. J., &amp; Koehler, A. B. (2006). Another look at measures of forecast accuracy. <em>International Journal of Forecasting</em>, 22(4), 679–688.</li>
+          <li>Korobilis, D. (2025). Exploring monetary policy shocks with large-scale Bayesian VARs. <em>arXiv preprint</em> arXiv:2505.06649.</li>
+          <li>Lenza, M., &amp; Primiceri, G. E. (2022). How to estimate a vector autoregression after March 2020. <em>Journal of Applied Econometrics</em>, 37(4), 688–699.</li>
+          <li>Lim, B., Arık, S. Ö., Loeff, N., &amp; Pfister, T. (2021). Temporal Fusion Transformers for interpretable multi-horizon time series forecasting. <em>International Journal of Forecasting</em>, 37(4), 1748–1764.</li>
+          <li>McCracken, M. W., &amp; Ng, S. (2016). FRED-MD: A monthly database for macroeconomic research. <em>Journal of Business &amp; Economic Statistics</em>, 34(4), 574–589.</li>
+          <li>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica</em>, 55(3), 703–708.</li>
+          <li>Pater, R. (2017). Is there a Beveridge curve in the short and the long run? <em>Journal of Applied Economics</em>, 20(2), 283–303.</li>
+          <li>Primiceri, G. E. (2005). Time varying structural vector autoregressions and monetary policy. <em>The Review of Economic Studies</em>, 72(3), 821–852.</li>
+          <li>Shumway, R. H., &amp; Stoffer, D. S. (2011). <em>Time Series Analysis and Its Applications: With R Examples</em> (3rd ed.). New York, NY: Springer Texts in Statistics.</li>
+          <li>Sznajderska, A., &amp; Haug, A. A. (2023). Bayesian VARs of the U.S. economy before and during the pandemic. <em>Eurasian Economic Review</em>, 13, 255–280.</li>
+          <li>Waggoner, D. F., &amp; Zha, T. (1999). Conditional forecasts in dynamic multivariate models. <em>The Review of Economics and Statistics</em>, 81(4), 639–651.</li>
+          <li>Wei, W. W. S. (2019). <em>Multivariate Time Series Analysis and Applications</em>. Chichester, UK: John Wiley &amp; Sons.</li>
+        </ol>
+
+        <div class="bibtex-block" id="cite">
+          <div class="bibtex-header">
+            <span>BibTeX</span>
+            <button class="copy-btn" id="copy-bibtex-btn">Copy</button>
+          </div>
+          <pre class="bibtex-pre" id="bibtex-content">@misc{kalarica2026generative,
+  author = {Kal Ar{\i}ca, Eda and {\c{{S}}}ekerci, Esra},
+  title  = {Monetary Tightening or Generative AI? Isolating Post-2022 U.S. Labor Shocks via Conditional Forecasting},
+  year   = {2026},
+  month  = nov,
+  url    = {https://esrasekerci.github.io/generative_ai_labor_shock/}
+}</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Eda Kal Arıca &amp; Esra Şekerci · Middle East Technical University, Department of Statistics</span>
+      <span><a href="#cite">Cite (BibTeX)</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/data/fred_macro.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
